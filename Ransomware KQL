@@ -1,0 +1,21 @@
+DeviceProcessEvents
+| where FileName in~ ("taskkill.exe", "net.exe", "cipher.exe", "wevtutil.exe", "sc.exe", "vssadmin.exe", "fsutil.exe", "wbadmin.exe", "bcdedit.exe", "wmic.exe", "rundll32.exe")
+| where ProcessCommandLine has_any (
+    "stop",
+    "/w",
+    "cl",
+    "config",
+    "disabled",
+    "list shadows",
+    "delete shadows",
+    "usn",
+    "deletejournal",
+    "recoveryenabled no",
+    "bootstatuspolicy ignoreallfailures",
+    "delete backup",
+    "shadowcopy delete"
+)
+| where InitiatingProcessAccountName !in~ ("SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE")
+| project Timestamp, DeviceId, DeviceName, FileName, ProcessCommandLine, InitiatingProcessAccountName, FolderPath
+| summarize Count = count() by DeviceId, DeviceName, bin(Timestamp, 1h), FileName, ProcessCommandLine, InitiatingProcessAccountName, FolderPath
+| where Count >= 1
